@@ -1,0 +1,31 @@
+{
+	"music_az_offset_deg":	0,
+	"sdr_calibrations":	[{
+			"sdr_index":	0,
+			"serial":	"2403012234",
+			"freq_mhz":	88.2,
+			"valid":	false,
+			"az_true_deg":	0,
+			"az_music_deg":	0,
+			"offset_deg":	0,
+			"range_bias_m":	-339.37292613424211
+		}, {
+			"sdr_index":	1,
+			"serial":	"2403011D34",
+			"freq_mhz":	102,
+			"valid":	false,
+			"az_true_deg":	0,
+			"az_music_deg":	0,
+			"offset_deg":	0,
+			"range_bias_m":	5526.19070061518
+		}, {
+			"sdr_index":	2,
+			"serial":	"2403000434",
+			"freq_mhz":	514,
+			"valid":	false,
+			"az_true_deg":	0,
+			"az_music_deg":	0,
+			"offset_deg":	0,
+			"range_bias_m":	-85000.0
+		}]
+}

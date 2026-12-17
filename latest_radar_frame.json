@@ -1,0 +1,120 @@
+{
+  "timestamp": 1796924256.2416792,
+  "targets": [],
+  "targets_3d": [],
+  "targets_2d": [],
+  "one_sdr_observations": [
+    {
+      "id": 1,
+      "sdr_index": 2,
+      "detecting_sdr": 2,
+      "target_dim": "1SDR",
+      "dimension_mode": 1,
+      "tx_freq_mhz": 514.0,
+      "range_bin": 187,
+      "doppler_bin": 8200,
+      "doppler_hz": 752.8364416038436,
+      "excess_range_m": 37374.12643066666,
+      "bistatic_range_m": 167400.11531914782,
+      "velocity": 219.54736118714956,
+      "radial_velocity_mps": 219.54736118714956,
+      "peak_snr_db": 13.681343190714818,
+      "confidence": 0.5472537276285927,
+      "position_valid": false,
+      "matched_callsign": "No Match",
+      "adsb_bistatic_reference": {
+        "candidate_callsign": "QTR99P",
+        "true_bistatic_range_m": 166303.92220004788,
+        "bistatic_diff_m": 1096.1931190999458,
+        "bistatic_range_error_pct": 0.6591504906188137,
+        "adsb_velocity_mps": 275.07,
+        "speed_diff_mps": 55.52263881285043,
+        "speed_error_pct": 20.18491249967297
+      },
+      "adsb_speed_reference": {
+        "candidate_callsign": "AUA82",
+        "adsb_velocity_mps": 219.92,
+        "speed_diff_mps": 0.37263881285042544,
+        "speed_error_pct": 0.16944289416625385
+      },
+      "adsb_azimuth_reference": null,
+      "bistatic_range_error_pct": 0.6591504906188137,
+      "speed_error_pct": 0.16944289416625385,
+      "azimuth_error_pct": null
+    }
+  ],
+  "ads_b": [
+    {
+      "callsign": "VPBCL",
+      "icao24": "400111",
+      "latitude": 34.975255,
+      "longitude": 33.516998,
+      "alt": 12192.0,
+      "velocity": 179.64,
+      "range_km": 10.345125038274825
+    },
+    {
+      "callsign": "PGT1928",
+      "icao24": "4bb85a",
+      "latitude": 35.400604,
+      "longitude": 33.622913,
+      "alt": 2004.06,
+      "velocity": 134.17,
+      "range_km": 37.923456976709836
+    },
+    {
+      "callsign": "ELY5109",
+      "icao24": "738060",
+      "latitude": 34.727737,
+      "longitude": 34.183044,
+      "alt": 10363.2,
+      "velocity": 220.54,
+      "range_km": 69.53811357396782
+    },
+    {
+      "callsign": "AUA82",
+      "icao24": "44003a",
+      "latitude": 35.663864,
+      "longitude": 34.045544,
+      "alt": 10363.2,
+      "velocity": 219.92,
+      "range_km": 80.65628268920251
+    },
+    {
+      "callsign": "QTR99P",
+      "icao24": "06a2ed",
+      "latitude": 35.482395,
+      "longitude": 34.485091,
+      "alt": 11887.2,
+      "velocity": 275.07,
+      "range_km": 97.34616220957372
+    },
+    {
+      "callsign": "RRR9915",
+      "icao24": "43c6f3",
+      "latitude": 34.163361,
+      "longitude": 33.191939,
+      "alt": 2339.34,
+      "velocity": 150.83,
+      "range_km": 105.35612593677082
+    },
+    {
+      "callsign": "UAE96R",
+      "icao24": "8960f1",
+      "latitude": 35.158447,
+      "longitude": 34.804295,
+      "alt": 12496.8,
+      "velocity": 277.18,
+      "range_km": 115.29757160938989
+    },
+    {
+      "callsign": "MSR742",
+      "icao24": "010146",
+      "latitude": 34.040719,
+      "longitude": 33.298073,
+      "alt": 8199.12,
+      "velocity": 197.34,
+      "range_km": 116.1755164996543
+    }
+  ]
+}

@@ -1,0 +1,124 @@
+{
+  "sdr_position": {
+    "lat": 35.066052,
+    "lon": 33.541771,
+    "height": 137.0,
+    "yagi_azimuth_deg": 320.0,
+    "yagi_beamwidth_deg": 30.0,
+    "pole_separation_m": 11.3,
+    "pole2_bearing_deg": 90.0,
+    "roof_height_m": 7.0
+  },
+  "transmitters": [
+    {
+      "serial": "2403012234",
+      "freq": 634.0,
+      "lat": 35.381745,
+      "lon": 33.882698,
+      "height": 710.0,
+      "pointing_azimuth_deg": 41.4,
+      "range_bias_m": 1001.9
+    },
+    {
+      "serial": "2403011D34",
+      "freq": 506.0,
+      "lat": 35.319489,
+      "lon": 33.16126,
+      "height": 1021.0,
+      "pointing_azimuth_deg": 308.6,
+      "range_bias_m": 1001.9
+    },
+    {
+      "serial": "2403000434",
+      "freq": 586.0,
+      "lat": 34.914564,
+      "lon": 32.882091,
+      "height": 1775.0,
+      "pointing_azimuth_deg": 254.3,
+      "range_bias_m": 1001.9
+    }
+  ],
+  "target_output": {
+    "include_velocity": true,
+    "include_angle": true,
+    "include_altitude": true,
+    "include_timestamp": true,
+    "report_unrealistic_objects": false,
+    "max_targets_per_device": 5
+  },
+  "sample_rate": 6000000,
+  "block_interval_ms": 100,
+  "buffer_size": 2048,
+  "c": 299792458.0,
+  "cfar_guard_cells": 4,
+  "cfar_training_cells": 16,
+  "cfar_threshold_db": 10.0,
+  "doppler_notch_hz": 200.0,
+  "max_speed_mps": 500.0,
+  "altitude_min_m": -500.0,
+  "altitude_max_m": 25000.0,
+  "antenna_array": {
+    "num_antennas": 6,
+    "wavelength": 0.5117,
+    "positions": [
+      [0.0, 0.0, 2.7],
+      [11.3, 0.0, 1.75],
+      [0.0, 0.0, 3.43],
+      [11.3, 0.0, 3.4],
+      [11.3, 0.0, 2.87],
+      [11.3, 10.42, 1.17]
+    ],
+    "pointing_azimuths_deg": [
+      320.0,
+      308.6,
+      254.3,
+      41.4,
+      320.0,
+      320.0
+    ]
+  },
+  "music_resolution_deg": 0.5,
+  "ukf_process_noise": [
+    0.1,
+    0.5,
+    0.1,
+    0.5,
+    0.1,
+    0.5
+  ],
+  "ukf_measurement_noise": [
+    1e-06,
+    1e-06,
+    2500.0
+  ],
+  "min_velocity_kph": 36.0,
+  "min_confidence": 0.4,
+  "altitude_change_m": 50.0,
+  "angle_threshold_deg": 30.0,
+  "max_track_age_ms": 6000,
+  "use_music": true,
+  "validation": {
+    "adsb_api_centre": {
+      "lat": 35.1,
+      "lon": 33.4,
+      "radius_nm": 150
+    },
+    "bounding_box": {
+      "lat_min": 34.5,
+      "lat_max": 35.7,
+      "lon_min": 32.2,
+      "lon_max": 34.6
+    },
+    "time_window_s": 0.5,
+    "range_outlier_m": 120000.0,
+    "min_range_m": 3000.0,
+    "min_abs_velocity_ms": 10.0,
+    "include_sdr": [
+      "SDR 1",
+      "SDR 2",
+      "SDR 3"
+    ],
+    "ellipse_residual_max_m": 2500.0,
+    "adsb_speed_unit": "knots"
+  }
+}

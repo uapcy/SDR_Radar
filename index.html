@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+    <meta charset="UTF-8">
+    <title>NEMESIS / PRADAR - Live Tactical Display</title>
+    <style>
+        body { background-color: #070913; color: #e2e8f0; font-family: monospace; margin: 0; padding: 15px; }
+        .header { display: flex; justify-content: space-between; align-items: center; background: #111827; padding: 10px 20px; border-radius: 6px; border: 1px solid #1f2937; margin-bottom: 15px; }
+        h1 { color: #38bdf8; font-size: 18px; margin: 0; }
+        .status-online { color: #22c55e; font-weight: bold; }
+        .main-layout { display: flex; gap: 15px; }
+        .panel { background: #111827; border: 1px solid #1f2937; padding: 15px; border-radius: 6px; }
+        .center-panel { flex: 2.3; display: flex; flex-direction: column; align-items: center; }
+        .side-panel { flex: 1; display: flex; flex-direction: column; gap: 15px; }
+
+        .graphs-row { display: flex; gap: 15px; width: 100%; margin-top: 10px; }
+        .graph-box { flex: 1; display: flex; flex-direction: column; background: #000; border: 1px solid #374151; border-radius: 4px; overflow: hidden; padding: 8px; }
+        .graph-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 12px; }
+        canvas { display: block; width: 100%; height: 340px; }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 5px; }
+        th, td { border: 1px solid #374151; padding: 6px; text-align: left; font-size: 12px; }
+        th { background: #1f2937; color: #38bdf8; }
+
+        .console-box { background: #030712; border: 1px solid #1f2937; padding: 10px; height: 120px; overflow-y: auto; font-size: 11px; color: #4ade80; border-radius: 4px; margin-top: 10px; }
+        .legend { display: flex; gap: 15px; font-size: 12px; margin-top: 10px; align-items: center; flex-wrap: wrap; }
+        .dot-cfar { width: 10px; height: 10px; background: #22c55e; border-radius: 50%; display: inline-block; }
+        .dot-1sdr { width: 10px; height: 10px; background: #f59e0b; border-radius: 50%; display: inline-block; }
+        .dot-adsb { width: 10px; height: 10px; background: #38bdf8; border-radius: 50%; display: inline-block; }
+        .dot-matched { width: 10px; height: 10px; background: #ef4444; border-radius: 50%; display: inline-block; }
+        .line-beam { width: 16px; height: 2px; background: #ef4444; display: inline-block; vertical-align: middle; border-top: 1px dashed #ef4444; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>NEMESIS BISTATIC PASSIVE RADAR (PRADAR)</h1>
+        <div>System Status: <span class="status-online">ONLINE</span> | Mode 1 (CFAR + MUSIC + UKF + 1-SDR) [Surveillance @ 320° N]</div>
+    </div>
+
+    <div class="main-layout">
+        <div class="panel center-panel">
+            <div style="display: flex; justify-content: space-between; width: 100%; align-items: center;">
+                <h3 style="margin: 0; font-size: 14px;">REAL-TIME BISTATIC RADAR & POLAR COVERAGE</h3>
+                <span id="scaleLabel" style="font-size: 12px; color: #9ca3af;">Max Range: 120.0 km | Doppler: ±300 Hz</span>
+            </div>
+
+            <div class="graphs-row">
+                <div class="graph-box" style="flex: 1.15;">
+                    <div class="graph-header">
+                        <span style="color: #38bdf8; font-weight: bold;">DOPPLER VS RANGE MAP</span>
+                        <span style="color: #9ca3af; font-size: 11px;">Range (km) / Doppler (Hz)</span>
+                    </div>
+                    <canvas id="radarCanvas" width="460" height="340"></canvas>
+                </div>
+
+                <div class="graph-box" style="flex: 1;">
+                    <div class="graph-header">
+                        <span style="color: #38bdf8; font-weight: bold;">360° POLAR TACTICAL SCOPE</span>
+                        <span style="color: #9ca3af; font-size: 11px;">Azimuth (°N) / Range (km)</span>
+                    </div>
+                    <canvas id="polarCanvas" width="400" height="340"></canvas>
+                </div>
+            </div>
+
+            <div class="legend">
+                <span><span class="dot-cfar"></span> Radar CFAR / UKF Detections</span>
+                <span><span class="dot-1sdr"></span> 1-SDR Observations</span>
+                <span><span class="dot-adsb"></span> Real ADS-B Flights (Max 10)</span>
+                <span><span class="dot-matched"></span> Matched Target (Radar + ADS-B)</span>
+                <span><span class="line-beam"></span> Surveillance Beam (320° N)</span>
+            </div>
+
+            <div style="width: 100%; margin-top: 15px;">
+                <h4 style="margin: 0 0 5px 0; font-size: 12px; color: #9ca3af;">C-BACKEND LIVE TELEMETRY & DEBUG LOGS</h4>
+                <div id="consoleLog" class="console-box">
+                    [SYSTEM] Initialized live dual-scope dashboard (Surveillance @ 320° N)...<br>
+                    [INFO] Waiting for verified radar & ADS-B synchronized frames...
+                </div>
+            </div>
+        </div>
+
+        <div class="panel side-panel">
+            <h3 style="margin: 0; font-size: 14px;">TRACKED TARGETS & ADS-B TRUTH</h3>
+            <table id="targetsTable">
+                <thead>
+                    <tr>
+                        <th>ID / Callsign</th>
+                        <th>Dim</th>
+                        <th>Az (°) / Info</th>
+                        <th>Alt / Spd</th>
+                        <th>Range (km)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><td colspan="5" style="text-align: center; color: #6b7280;">Awaiting live stream...</td></tr>
+                </tbody>
+            </table>
+
+            <div style="background: #030712; padding: 10px; border-radius: 4px; border: 1px solid #1f2937; margin-top: auto;">
+                <h4 style="margin: 0 0 5px 0; font-size: 12px; color: #38bdf8;">SYSTEM PARAMETERS</h4>
+                <div style="font-size: 11px; color: #9ca3af; line-height: 1.5;">
+                    Station: Athienou (35.066°N, 33.542°E)<br>
+                    Antennas: Ref 0° N | Surv 320° N<br>
+                    Data Source: Verified Live Stream Only<br>
+                    Status: Synchronized
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('radarCanvas');
+        const ctx = canvas.getContext('2d');
+
+        const polarCanvas = document.getElementById('polarCanvas');
+        const pCtx = polarCanvas.getContext('2d');
+
+        const RX_LAT = 35.066052;
+        const RX_LON = 33.541771;
+        const YAGI_AZIMUTH_DEG = 320.0;
+
+        const MAX_RANGE_KM = 200.0;
+        const BASE_MAX_DOPPLER_HZ = 300.0;
+        let currentMaxDopplerHz = BASE_MAX_DOPPLER_HZ;
+
+        function calculateAzimuthDeg(lat1, lon1, lat2, lon2) {
+            const toRad = deg => deg * Math.PI / 180.0;
+            const toDeg = rad => rad * 180.0 / Math.PI;
+            const phi1 = toRad(lat1), phi2 = toRad(lat2);
+            const dLon = toRad(lon2 - lon1);
+            const y = Math.sin(dLon) * Math.cos(phi2);
+            const x = Math.cos(phi1) * Math.sin(phi2) - Math.sin(phi1) * Math.cos(phi2) * Math.cos(dLon);
+            return (toDeg(Math.atan2(y, x)) + 360.0) % 360.0;
+        }
+
+        function resolveTargetDimLabel(t) {
+            if (t && (t.target_dim === "1SDR" || t.target_dim === "2D" || t.target_dim === "3D")) {
+                return t.target_dim;
+            }
+            if (t && t.dimension_mode !== undefined && t.dimension_mode !== null) {
+                return Number(t.dimension_mode) === 2 ? "2D" : "3D";
+            }
+            return "3D";
+        }
+
+        function computeDopplerScale(targets, oneSdrObs) {
+            let maxAbsDop = BASE_MAX_DOPPLER_HZ;
+            (targets || []).forEach(t => {
+                const d = Number(t.doppler_hz);
+                if (Number.isFinite(d)) {
+                    maxAbsDop = Math.max(maxAbsDop, Math.abs(d));
+                }
+            });
+            (oneSdrObs || []).forEach(obs => {
+                const d = Number(obs.doppler_hz);
+                if (Number.isFinite(d)) {
+                    maxAbsDop = Math.max(maxAbsDop, Math.abs(d));
+                }
+            });
+            if (maxAbsDop <= BASE_MAX_DOPPLER_HZ) {
+                return BASE_MAX_DOPPLER_HZ;
+            }
+            return Math.ceil(maxAbsDop / 200.0) * 200.0;
+        }
+
+        function updateScaleLabel() {
+            const lbl = document.getElementById('scaleLabel');
+            if (lbl) {
+                lbl.textContent = `Max Range: ${MAX_RANGE_KM.toFixed(1)} km | Doppler: ±${currentMaxDopplerHz.toFixed(0)} Hz`;
+            }
+        }
+
+        function drawGridWithScales() {
+            ctx.fillStyle = '#030712';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            const paddingLeft = 56;
+            const plotWidth = canvas.width - paddingLeft - 20;
+            const plotHeight = canvas.height - 50;
+
+            ctx.strokeStyle = '#1f2937';
+            ctx.lineWidth = 1;
+
+            for (let i = 0; i <= 5; i++) {
+                let x = paddingLeft + (plotWidth / 5) * i;
+                ctx.beginPath(); ctx.moveTo(x, 10); ctx.lineTo(x, plotHeight + 10); ctx.stroke();
+
+                ctx.fillStyle = '#9ca3af';
+                ctx.font = '10px monospace';
+                ctx.fillText((i * (MAX_RANGE_KM / 5)).toFixed(0) + " km", x - 14, plotHeight + 25);
+            }
+
+            const halfD = (currentMaxDopplerHz / 2).toFixed(0);
+            const fullD = currentMaxDopplerHz.toFixed(0);
+            const dopplerLabels = [`+${fullD} Hz`, `+${halfD} Hz`, "0 Hz", `-${halfD} Hz`, `-${fullD} Hz`];
+            for (let i = 0; i <= 4; i++) {
+                let y = 10 + (plotHeight / 4) * i;
+                ctx.beginPath(); ctx.moveTo(paddingLeft, y); ctx.lineTo(paddingLeft + plotWidth, y); ctx.stroke();
+
+                ctx.fillStyle = '#9ca3af';
+                ctx.font = '10px monospace';
+                ctx.fillText(dopplerLabels[i], 2, y + 4);
+            }
+
+            ctx.strokeStyle = '#374151';
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath(); ctx.moveTo(paddingLeft, plotHeight / 2 + 10); ctx.lineTo(paddingLeft + plotWidth, plotHeight / 2 + 10); ctx.stroke();
+            ctx.setLineDash([]);
+        }
+
+        function drawPolarGrid() {
+            pCtx.fillStyle = '#030712';
+            pCtx.fillRect(0, 0, polarCanvas.width, polarCanvas.height);
+
+            const cx = polarCanvas.width / 2;
+            const cy = polarCanvas.height / 2;
+            const maxRadius = Math.min(cx, cy) - 28;
+
+            pCtx.strokeStyle = '#1f2937';
+            pCtx.lineWidth = 1;
+            for (let i = 1; i <= 4; i++) {
+                const r = (maxRadius / 4) * i;
+                pCtx.beginPath();
+                pCtx.arc(cx, cy, r, 0, 2 * Math.PI);
+                pCtx.stroke();
+
+                pCtx.fillStyle = '#6b7280';
+                pCtx.font = '9px monospace';
+                const rngText = ((MAX_RANGE_KM / 4) * i).toFixed(0) + "km";
+                pCtx.fillText(rngText, cx + 3, cy - r + 10);
+            }
+
+            for (let deg = 0; deg < 360; deg += 30) {
+                const rad = (deg - 90) * Math.PI / 180.0;
+                const xEnd = cx + maxRadius * Math.cos(rad);
+                const yEnd = cy + maxRadius * Math.sin(rad);
+
+                pCtx.strokeStyle = (deg % 90 === 0) ? '#374151' : '#1f2937';
+                pCtx.beginPath();
+                pCtx.moveTo(cx, cy);
+                pCtx.lineTo(xEnd, yEnd);
+                pCtx.stroke();
+
+                const labelDist = maxRadius + 14;
+                const lx = cx + labelDist * Math.cos(rad);
+                const ly = cy + labelDist * Math.sin(rad);
+                pCtx.fillStyle = (deg === 0) ? '#38bdf8' : '#9ca3af';
+                pCtx.font = (deg % 90 === 0) ? 'bold 10px monospace' : '9px monospace';
+                const lbl = deg === 0 ? 'N' : (deg === 90 ? 'E' : (deg === 180 ? 'S' : (deg === 270 ? 'W' : deg + '°')));
+                pCtx.fillText(lbl, lx - 8, ly + 3);
+            }
+
+            const beamRad = (YAGI_AZIMUTH_DEG - 90) * Math.PI / 180.0;
+            pCtx.strokeStyle = '#ef4444';
+            pCtx.lineWidth = 1.5;
+            pCtx.setLineDash([5, 4]);
+            pCtx.beginPath();
+            pCtx.moveTo(cx, cy);
+            pCtx.lineTo(cx + maxRadius * Math.cos(beamRad), cy + maxRadius * Math.sin(beamRad));
+            pCtx.stroke();
+            pCtx.setLineDash([]);
+        }
+
+        function polarToCanvasXY(azDeg, rangeKm) {
+            const cx = polarCanvas.width / 2;
+            const cy = polarCanvas.height / 2;
+            const maxRadius = Math.min(cx, cy) - 28;
+            const clampedR = Math.min(Math.max(rangeKm, 0), MAX_RANGE_KM);
+            const rPx = (clampedR / MAX_RANGE_KM) * maxRadius;
+            const rad = (azDeg - 90) * Math.PI / 180.0;
+            return {
+                x: cx + rPx * Math.cos(rad),
+                y: cy + rPx * Math.sin(rad)
+            };
+        }
+
+        function dopplerToCanvasY(doppler, plotHeight) {
+            const clampedD = Math.min(Math.max(doppler, -currentMaxDopplerHz), currentMaxDopplerHz);
+            return 10 + plotHeight - ((clampedD + currentMaxDopplerHz) / (2 * currentMaxDopplerHz)) * plotHeight;
+        }
+
+        function rangeToCanvasX(rangeKm, paddingLeft, plotWidth) {
+            const clampedR = Math.min(Math.max(rangeKm, 0), MAX_RANGE_KM);
+            return paddingLeft + (clampedR / MAX_RANGE_KM) * plotWidth;
+        }
+
+        async function fetchAndUpdateDashboard() {
+            try {
+                let response = await fetch('latest_radar_frame.json?' + new Date().getTime());
+                if (response.ok) {
+                    let data = await response.json();
+                    let targets = (data.targets || []).slice(0, 10);
+                    let oneSdrObs = (data.one_sdr_observations || []).slice(0, 10);
+                    let adsbList = (data.ads_b || []).slice(0, 10);
+
+                    let fetchOkBox = document.getElementById('consoleLog');
+                    if (fetchOkBox) {
+                        fetchOkBox.innerHTML += `<br>[FETCH-OK] targets=${targets.length} 1sdr=${oneSdrObs.length} ads_b=${adsbList.length}`;
+                        fetchOkBox.scrollTop = fetchOkBox.scrollHeight;
+                    }
+
+                    currentMaxDopplerHz = computeDopplerScale(targets, oneSdrObs);
+                    updateScaleLabel();
+
+                    console.log("[ADSB-UI-DBG] frame parsed", {
+                        targetsLen: targets.length,
+                        oneSdrLen: oneSdrObs.length,
+                        adsbLen: adsbList.length,
+                        maxDopplerHz: currentMaxDopplerHz
+                    });
+
+                    drawGridWithScales();
+                    drawPolarGrid();
+
+                    const paddingLeft = 56;
+                    const plotWidth = canvas.width - paddingLeft - 20;
+                    const plotHeight = canvas.height - 50;
+
+                    let tbody = document.querySelector("#targetsTable tbody");
+                    tbody.innerHTML = "";
+
+                    if (targets.length === 0 && oneSdrObs.length === 0 && adsbList.length === 0) {
+                        tbody.innerHTML = `<tr><td colspan="5" style="text-align: center; color: #6b7280;">No active targets, 1-SDR observations, or flights in current frame.</td></tr>`;
+                        let emptyBox = document.getElementById('consoleLog');
+                        if (emptyBox) {
+                            emptyBox.innerHTML += `<br>[SYNC-EMPTY] Verified Radar tracks: 0 | 1-SDR obs: 0 | Live ADS-B flights: 0`;
+                            emptyBox.scrollTop = emptyBox.scrollHeight;
+                        }
+                        return;
+                    }
+
+                    let matchedAdsbCallsigns = new Set();
+                    let matchedRadarIndices = new Set();
+
+                    targets.forEach((t, tIdx) => {
+                        if (t.matched_callsign && t.matched_callsign !== "No Match") {
+                            matchedRadarIndices.add(tIdx);
+                            matchedAdsbCallsigns.add(t.matched_callsign);
+                        }
+                    });
+
+                    adsbList.forEach((a, index) => {
+                        let r_km = (a.range_km !== undefined && a.range_km !== null && Number.isFinite(Number(a.range_km)))
+                            ? Number(a.range_km)
+                            : ((a.latitude != null && a.longitude != null)
+                                ? (haversineKmLocal(RX_LAT, RX_LON, Number(a.latitude), Number(a.longitude)))
+                                : 0.0);
+                        let doppler = (a.doppler_hz !== undefined && a.doppler_hz !== null && Number.isFinite(Number(a.doppler_hz)))
+                            ? Number(a.doppler_hz)
+                            : 0.0;
+                        let azDeg = (a.latitude != null && a.longitude != null)
+                            ? calculateAzimuthDeg(RX_LAT, RX_LON, a.latitude, a.longitude)
+                            : 0.0;
+
+                        let isMatched = a.callsign && matchedAdsbCallsigns.has(a.callsign);
+                        let color = isMatched ? '#ef4444' : '#38bdf8';
+
+                        console.log(`[ADSB-UI-DBG] idx=${index} cs=${a.callsign} az=${azDeg.toFixed(1)} r_km=${r_km.toFixed(1)} alt=${a.alt}`);
+
+                        let px = rangeToCanvasX(r_km, paddingLeft, plotWidth);
+                        let py = dopplerToCanvasY(doppler, plotHeight);
+                        ctx.fillStyle = color;
+                        ctx.beginPath(); ctx.arc(px, py, isMatched ? 7 : 5, 0, 2 * Math.PI); ctx.fill();
+                        ctx.font = '10px monospace';
+                        ctx.fillText(`✈ ${a.callsign}`, px + 7, py - 3);
+
+                        let pCoord = polarToCanvasXY(azDeg, r_km);
+                        pCtx.fillStyle = color;
+                        pCtx.beginPath(); pCtx.arc(pCoord.x, pCoord.y, isMatched ? 6 : 4.5, 0, 2 * Math.PI); pCtx.fill();
+                        pCtx.font = '10px monospace';
+                        pCtx.fillText(`✈ ${a.callsign}`, pCoord.x + 6, pCoord.y - 3);
+
+                        tbody.innerHTML += `<tr>
+                            <td style="color: ${color}; font-weight: bold;">${a.callsign} (ADS-B)</td>
+                            <td>-</td>
+                            <td>${azDeg.toFixed(1)}° / ${a.latitude != null ? Number(a.latitude).toFixed(2) : 'N/A'}</td>
+                            <td>${a.alt != null && Number.isFinite(Number(a.alt)) ? Number(a.alt).toFixed(0) + 'm' : 'N/A'}</td>
+                            <td>${Number.isFinite(r_km) ? r_km.toFixed(1) : 'N/A'}</td>
+                        </tr>`;
+                    });
+
+                    oneSdrObs.forEach((obs, index) => {
+                        let obsId = obs.id !== undefined && obs.id !== null ? obs.id : index;
+                        let sdrIdx = obs.sdr_index !== undefined && obs.sdr_index !== null ? obs.sdr_index : '?';
+                        let freqMhz = obs.freq_mhz !== undefined && obs.freq_mhz !== null ? Number(obs.freq_mhz) : null;
+                        let r_m = Number(obs.bistatic_range_m);
+                        let range_km = Number.isFinite(r_m) ? (r_m / 1000.0) : 0.0;
+                        let doppler = (obs.doppler_hz !== undefined && obs.doppler_hz !== null && Number.isFinite(Number(obs.doppler_hz)))
+                            ? Number(obs.doppler_hz)
+                            : 0.0;
+                        let velKmh = (obs.velocity !== undefined && obs.velocity !== null && Number.isFinite(Number(obs.velocity)))
+                            ? (Number(obs.velocity) * 3.6)
+                            : null;
+                        let snrDb = (obs.peak_snr_db !== undefined && obs.peak_snr_db !== null && Number.isFinite(Number(obs.peak_snr_db)))
+                            ? Number(obs.peak_snr_db)
+                            : null;
+                        let azDeg = (obs.azimuth_deg !== undefined && obs.azimuth_deg !== null && Number.isFinite(Number(obs.azimuth_deg)))
+                            ? Number(obs.azimuth_deg)
+                            : YAGI_AZIMUTH_DEG;
+
+                        let color = '#f59e0b';
+                        let label = `1SDR#${obsId} (S${sdrIdx})`;
+
+                        let px = rangeToCanvasX(range_km, paddingLeft, plotWidth);
+                        let py = dopplerToCanvasY(doppler, plotHeight);
+                        ctx.fillStyle = color;
+                        ctx.beginPath(); ctx.arc(px, py, 5.5, 0, 2 * Math.PI); ctx.fill();
+                        ctx.font = '10px monospace';
+                        ctx.fillText(`${label} ${doppler.toFixed(0)}Hz`, px + 7, py - 3);
+
+                        let pCoord = polarToCanvasXY(azDeg, range_km);
+                        pCtx.strokeStyle = color;
+                        pCtx.lineWidth = 1.5;
+                        pCtx.beginPath(); pCtx.arc(pCoord.x, pCoord.y, 5, 0, 2 * Math.PI); pCtx.stroke();
+                        pCtx.font = '10px monospace';
+                        pCtx.fillStyle = color;
+                        pCtx.fillText(label, pCoord.x + 6, pCoord.y - 3);
+
+                        let infoText = `D:${doppler.toFixed(0)}Hz` + (snrDb !== null ? ` S:${snrDb.toFixed(1)}dB` : (freqMhz !== null ? ` ${freqMhz.toFixed(0)}MHz` : ''));
+                        let spdText = velKmh !== null ? `${velKmh.toFixed(0)}km/h` : 'N/A';
+
+                        tbody.innerHTML += `<tr>
+                            <td style="color: ${color}; font-weight: bold;">1SDR #${obsId} (SDR ${sdrIdx})</td>
+                            <td style="color: ${color};">1SDR</td>
+                            <td>${infoText}</td>
+                            <td>${spdText}</td>
+                            <td>${Number.isFinite(range_km) ? range_km.toFixed(1) : 'N/A'}</td>
+                        </tr>`;
+                    });
+
+                    targets.forEach((t, index) => {
+                        let dimLabel = resolveTargetDimLabel(t);
+                        let r_m = t.bistatic_range_m || 0;
+                        let range_km = r_m / 1000.0;
+                        let doppler = t.doppler_hz || (t.velocity ? (t.velocity * 0.5) % (2 * currentMaxDopplerHz) - currentMaxDopplerHz : 0.0);
+                        let azDeg = (t.latitude != null && t.longitude != null)
+                            ? calculateAzimuthDeg(RX_LAT, RX_LON, t.latitude, t.longitude)
+                            : (t.azimuth || 0.0);
+
+                        let isMatched = matchedRadarIndices.has(index);
+                        let color = isMatched ? '#ef4444' : '#22c55e';
+                        let label = `T#${t.track_uid || t.id || index} [${dimLabel}]`;
+
+                        let px = rangeToCanvasX(range_km, paddingLeft, plotWidth);
+                        let py = dopplerToCanvasY(doppler, plotHeight);
+                        ctx.fillStyle = color;
+                        ctx.beginPath(); ctx.arc(px, py, isMatched ? 7 : 5, 0, 2 * Math.PI); ctx.fill();
+                        ctx.font = '10px monospace';
+                        ctx.fillText(label, px + 7, py - 3);
+
+                        let pCoord = polarToCanvasXY(azDeg, range_km);
+                        pCtx.fillStyle = color;
+                        pCtx.beginPath(); pCtx.arc(pCoord.x, pCoord.y, isMatched ? 6 : 4.5, 0, 2 * Math.PI); pCtx.fill();
+                        pCtx.font = '10px monospace';
+                        pCtx.fillText(label, pCoord.x + 6, pCoord.y - 3);
+
+                        tbody.innerHTML += `<tr>
+                            <td style="color: ${color}; font-weight: bold;">Track ${t.track_uid || t.id || index}</td>
+                            <td>${dimLabel}</td>
+                            <td>${azDeg.toFixed(1)}° / ${t.latitude ? t.latitude.toFixed(3) : 'N/A'}</td>
+                            <td>${t.altitude ? t.altitude.toFixed(0) + 'm' : 'N/A'}</td>
+                            <td>${range_km.toFixed(1)}</td>
+                        </tr>`;
+                    });
+
+                    let logBox = document.getElementById('consoleLog');
+                    logBox.innerHTML += `<br>[SYNC] Verified Radar tracks: ${targets.length} | 1-SDR obs: ${oneSdrObs.length} | Live ADS-B flights: ${adsbList.length}`;
+                    logBox.scrollTop = logBox.scrollHeight;
+                }
+
+            } catch (err) {
+                console.log("Waiting for bridge sync...", err);
+                let logBox = document.getElementById('consoleLog');
+                if (logBox) {
+                    logBox.innerHTML += `<br>[FETCH-ERR] ${err && err.message ? err.message : err}`;
+                    logBox.scrollTop = logBox.scrollHeight;
+                }
+            }
+        }
+
+        function haversineKmLocal(lat1, lon1, lat2, lon2) {
+            const R = 6371.0;
+            const toRad = deg => deg * Math.PI / 180.0;
+            const dLat = toRad(lat2 - lat1);
+            const dLon = toRad(lon2 - lon1);
+            const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                      Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+                      Math.sin(dLon / 2) * Math.sin(dLon / 2);
+            return 2.0 * R * Math.asin(Math.sqrt(a));
+        }
+
+        updateScaleLabel();
+        drawGridWithScales();
+        drawPolarGrid();
+        setInterval(fetchAndUpdateDashboard, 1000);
+    </script>
+</body>
+</html>
